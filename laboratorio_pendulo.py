@@ -111,7 +111,39 @@ def detectar_outliers():
             print("\nPosibles outliers detectados (|z| > 2):")
             for num, L, T, g, z in outliers:
                 print(f"Medicion {num}: L={L:.4f} m, T={T:.4f} s, g={g:.4f} m/s^2, z={z:.4f}")
+def ajuste_lineal():
+    # Opción 4: Realiza regresión lineal por mínimos cuadrados de T^2 vs L.
+    if len(mediciones) < 2:
+        print("Error: Se requieren al menos 2 mediciones para el ajuste lineal.")
+        return
 
+    n = len(mediciones)
+    x = [L for L, _ in mediciones]       # Lista con las longitudes L
+    y = [T ** 2 for _, T in mediciones]  # Lista con los periodos al cuadrado T^2
+
+    sum_x = sum(x)
+    sum_y = sum(y)
+    sum_xy = sum(xi * yi for xi, yi in zip(x, y))
+    sum_x2 = sum(xi ** 2 for xi in x)
+
+    denominador = n * sum_x2 - (sum_x ** 2)
+
+    # Validar que no todas las longitudes L sean iguales (evita división por cero)
+    if abs(denominador) < 1e-12:
+        print("Error: No se puede realizar el ajuste (todas las longitudes L son iguales).")
+        return
+
+    m = (n * sum_xy - sum_x * sum_y) / denominador
+    b = (sum_y - m * sum_x) / n
+
+    print(f"\nEcuacion ajustada: T^2 = {m:.4f} * L + ({b:.4f})")
+
+    # Validar que la pendiente no sea prácticamente cero antes de dividir para hallar g
+    if abs(m) < 1e-12:
+        print("La pendiente es practicamente cero; no se puede estimar g.")
+    else:
+        g_ajuste = (4 * (math.pi ** 2)) / m
+        print(f"Gravedad estimada por ajuste (g_ajuste): {g_ajuste:.4f} m/s^2")
 
     
 def main():
@@ -129,9 +161,11 @@ def main():
             #a su función y e ejecuta y así con el resto de las opciones.
         elif opcion == "3":
             calcular_g_promedio()
+        elif opcion == "4":
+            ajuste_lineal()
         elif opcion == "5":
             detectar_outliers()
-        elif opcion in ("4","6", "7"):
+        elif opcion in ("6","7"):
             print("Opción en construcción...")
         elif opcion == "8":
             print("Saliendo del laboratorio virtual. ¡Hasta luego!")
