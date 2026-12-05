@@ -6,16 +6,16 @@ mediciones = []
 #ponemos la lista mediciones para que no se vea afectadapor el resto del codigo y quede de forma global.
 def pedir_positivos(mensaje):
 #lo que queremos es que haya un número flotante positivo por eso la llamamos así.
-while true:
-    try:
+ while True:
+   try:
         valor = float(input(mensaje))
         if valor <= 0:
             print("Por favor ingrese un número positivo.")
         else:            
             return valor
-        except ValueError:
-            print("Por favor ingrese un número.")
-def calcula_g(L, T):
+   except ValueError:
+        print("Por favor ingrese un número.")
+def calcular_g(L, T):
     #calcula g por medio de la formula g=4π²L/T²
     g = (4 * math.pi ** 2 * L) / (T ** 2)
     return g
@@ -48,6 +48,72 @@ def mostrar_tabla():
     #vamos a hacer la función mostrar menu para saber que opciones elegir  ppnemos esta funión dentro de otra
     #función llamada main para identificar rapidamente donde esta la función principal
     #podría cambiarle el nombre pero es más rapido así.
+def mostrar_menu():
+    # vamos a hacer la función mostrar menu para saber que opciones elegir
+    print("\n===== LABORATORIO VIRTUAL DEL PENDULO =====")
+    print("1. Agregar medicion")
+    print("2. Mostrar tabla de datos")
+    print("3. Calcular g promedio e incertidumbre")
+    print("4. Ajuste lineal T^2 vs L")
+    print("5. Detectar posibles outliers")
+    print("6. Guardar datos en CSV")
+    print("7. Cargar datos desde CSV")
+    print("8. Salir")
+    #procedemos a hacer la función obtener lista g para que nos devuelva una lista con los valores de g calculados a partir de las mediciones.
+    #para despues usarla en calcular promedio para calcular la media, desviación estándar e incertidumbre estándar.
+def obtener_lista_g():
+    # Función auxiliar: recorre cada tupla (L, T) de mediciones y arma una lista solo con los valores de g.
+    return [calcular_g(L, T) for L, T in mediciones]
+
+def calcular_g_promedio():
+    # Opción 3: Calcula media, desviación estándar muestral e incertidumbre estándar.
+    if len(mediciones) < 2:
+        print("Error: Se requieren al menos 2 mediciones para este cálculo.")
+        return
+
+    valores_g = obtener_lista_g()
+    n = len(valores_g)
+    media = statistics.mean(valores_g)
+    desviacion = statistics.stdev(valores_g)
+    incertidumbre = desviacion / math.sqrt(n)
+    print(f"\nNumero de mediciones: {n}")
+    print(f"g promedio: {media:.4f} m/s^2")
+    print(f"Desviacion estandar: {desviacion:.4f} m/s^2")
+    print(f"Incertidumbre estandar: {incertidumbre:.4f} m/s^2")
+    print(f"Resultado: g = {media:.4f} +/- {incertidumbre:.4f} m/s^2")
+#acá mostramos todo lo que se hace ósea mostramos la media la incenrtidumbre
+#y la desviación estándar de los valores de g calculados a partir de las mediciones.
+def detectar_outliers():
+    # Opción 5: Detecta mediciones atípicas cuyo valor absoluto de puntuación z sea mayor a 2.
+    if len(mediciones) < 3:
+        print("Error: Se requieren al menos 3 mediciones para detectar outliers.")
+        return
+
+    valores_g = obtener_lista_g()
+    media = statistics.mean(valores_g)
+    desviacion = statistics.stdev(valores_g)
+
+    if desviacion == 0:
+        print("Todas las mediciones dan el mismo valor de g; no hay outliers.")
+        return
+    outliers = []
+    #creamos un bucle for para recorrer cada medición y calcular la puntuación z de cada valor de g.
+    for i, ((L, T), g) in enumerate(zip(mediciones, valores_g), start=1):
+            z = (g - media) / desviacion
+            if abs(z) > 2:
+                outliers.append((i, L, T, g, z))
+    #si no se muestran outliers se mostrará un mensaje indicando que no se detectaron posibles 
+    #outliers, de lo contrario se mostrará una lista de las mediciones que son posibles outliers
+    #junto con sus valores de L, T, g y z.
+    if not outliers:
+            print("No se detectaron posibles outliers (ninguna medición tiene |z| > 2).")
+    else:
+            print("\nPosibles outliers detectados (|z| > 2):")
+            for num, L, T, g, z in outliers:
+                print(f"Medicion {num}: L={L:.4f} m, T={T:.4f} s, g={g:.4f} m/s^2, z={z:.4f}")
+
+
+    
 def main():
     #procedemos a hacer un bucle para que el usuario elija opciones indefinidamente
     #hasta que le de a la opción salir.
@@ -56,13 +122,16 @@ def main():
         opcion = input("Elige una opcion: ").strip()
 #acá elige una opción y dependiendo de la opción que elija se ejecutará una función u otra. 
         if opcion == "1":
-            agregar_medicion()
+            agregar_medición()
         elif opcion == "2":
             mostrar_tabla()
             #acá una vez definimos las opciones uno y dos y que cada una llame respectivamente
             #a su función y e ejecuta y así con el resto de las opciones.
-
-        elif opcion in ("3", "4", "5", "6", "7"):
+        elif opcion == "3":
+            calcular_g_promedio()
+        elif opcion == "5":
+            detectar_outliers()
+        elif opcion in ("4","6", "7"):
             print("Opción en construcción...")
         elif opcion == "8":
             print("Saliendo del laboratorio virtual. ¡Hasta luego!")
@@ -72,3 +141,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+
