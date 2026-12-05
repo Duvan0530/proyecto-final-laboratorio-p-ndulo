@@ -144,7 +144,76 @@ def ajuste_lineal():
     else:
         g_ajuste = (4 * (math.pi ** 2)) / m
         print(f"Gravedad estimada por ajuste (g_ajuste): {g_ajuste:.4f} m/s^2")
+ARCHIVO_CSV = "datos_pendulo.csv"
 
+def guardar_csv():
+    # Opción 6: Guarda las mediciones (L, T) en datos_pendulo.csv.
+    if not mediciones:
+        print("Error: No hay mediciones para guardar.")
+        return
+    try:
+        with open(ARCHIVO_CSV, mode="w", newline="", encoding="utf-8") as archivo:
+            escritor = csv.writer(archivo)
+            escritor.writerow(["L", "T"])
+            for L, T in mediciones:
+                escritor.writerow([L, T])
+        print(f"Datos guardados correctamente en '{ARCHIVO_CSV}'.")
+    except OSError as e:
+        print(f"Error al guardar el archivo '{ARCHIVO_CSV}': {e}")
+
+def cargar_csv():
+    # Opción 7: Carga mediciones (L, T) desde datos_pendulo.csv validando los valores.
+    global mediciones
+    try:
+        with open(ARCHIVO_CSV, mode="r", newline="", encoding="utf-8") as archivo:
+            lector = csv.reader(archivo)
+            nuevas_mediciones = []
+            filas_omitidas = 0
+
+            for fila in lector:
+                # Saltar filas vacías o el encabezado si existe
+                if not fila:
+                    continue
+                if len(fila) == 2 and fila[0].strip().lower() == "l" and fila[1].strip().lower() == "t":
+                    continue
+
+                if len(fila) != 2:
+                    filas_omitidas += 1
+                    continue
+
+                try:
+                    L = float(fila[0].strip())
+                    T = float(fila[1].strip())
+                    if math.isfinite(L) and math.isfinite(T) and L > 0 and T > 0:
+                        nuevas_mediciones.append((L, T))
+                    else:
+                        filas_omitidas += 1
+                except ValueError:
+                    filas_omitidas += 1
+
+        if not nuevas_mediciones:
+            print(f"Error: No se encontraron mediciones válidas en '{ARCHIVO_CSV}'.")
+            return
+
+        mediciones = nuevas_mediciones
+        print(f"Se cargaron {len(mediciones)} mediciones desde '{ARCHIVO_CSV}'.")
+        if filas_omitidas > 0:
+            print(f"Aviso: Se omitieron {filas_omitidas} fila(s) no válida(s).")
+
+    except FileNotFoundError:
+        print(f"Error: No se encontró el archivo '{ARCHIVO_CSV}'.")
+    except OSError as e:
+        print(f"Error al leer el archivo '{ARCHIVO_CSV}': {e}")
+
+        mediciones = nuevas_mediciones
+        print(f"Se cargaron {len(mediciones)} mediciones desde '{ARCHIVO_CSV}'.")
+        if filas_omitidas > 0:
+            print(f"Aviso: Se omitieron {filas_omitidas} fila(s) no válida(s).")
+
+    except FileNotFoundError:
+        print(f"Error: No se encontró el archivo '{ARCHIVO_CSV}'.")
+    except OSError as e:
+        print(f"Error al leer el archivo '{ARCHIVO_CSV}': {e}")
     
 def main():
     #procedemos a hacer un bucle para que el usuario elija opciones indefinidamente
@@ -165,8 +234,10 @@ def main():
             ajuste_lineal()
         elif opcion == "5":
             detectar_outliers()
-        elif opcion in ("6","7"):
-            print("Opción en construcción...")
+        elif opcion == "6":
+            guardar_csv()
+        elif opcion == "7":
+            cargar_csv()
         elif opcion == "8":
             print("Saliendo del laboratorio virtual. ¡Hasta luego!")
             break
